@@ -427,7 +427,7 @@ var STORE=(function(){
   }
   function partsInDept(d){ return DATA.parts.filter(function(p){ return p.dept===d; }); }
   function partByKey(k){ return DATA.parts.filter(function(p){ return p.key===k; })[0]; }
-  function partName(p){ return p.type+" "+p.sheet_no; }
+  function partName(p){ return p.type+" "+(p.display||p.sheet_no); }   // 表示名があれば「知識 道の駅」
   function categoriesOf(k){
     var p=partByKey(k), order=[], cnt={};
     (p.questions||[]).forEach(function(q){ if(cnt[q.category]===undefined){ cnt[q.category]=0; order.push(q.category); } cnt[q.category]++; });
