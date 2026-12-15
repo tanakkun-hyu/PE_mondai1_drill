@@ -9,6 +9,7 @@
 <!--
   技術士 問題Ⅰドリル（四択）
   RCCM択一 配布版（rccm-takuitsu-web 2026-09-03）の形式を流用して新しく作ったもの。RCCM側のファイルとは別物。
+  v4.2（2026-12-15）：記録のCSVのファイル名に利用者の略名と時刻（例 drill_record_Ayu_20261214_2323.csv）。略名はメンバーシートの「略名」列
   v4.1（2026-11-14）：名前とパスワードのログイン（照合はGoogleスプレッドシート「メンバー」シートのGAS「DrillLogin.gs」）／
                     透かしと記録のCSVに利用者名
   v4（2026-11-11）：段階（6段階）／診断／今日のメニュー（弱い論点・間違えた問題・新しい問題を自動で混ぜる）／
@@ -191,6 +192,7 @@ var STORE=(function(){
   var DATA = { exam:"技術士 問題Ⅰドリル", parts:[] };
   var unlocked = false;
   var ME = "";            // ログイン中の名前（v4.1）
+  var ABBR = "";          // ログイン中の人の略名（v4.2）。CSVのファイル名に使う
 
   var S = { screen:"boot", dept:null, partKey:null, catName:null,
             qIndex:0, view:"question", answers:{}, times:{}, timer:null, results:{},
@@ -964,13 +966,14 @@ var STORE=(function(){
         rows.push(["#段階の状況", d, MARU[x.no]+" "+x.name, lab, "合格日 "+x.passDays, "挑戦日 "+x.tryDays, "", "", x.no, ""]);
       });
     });
-    if(ME) rows.push(["#利用者", ME, "", "", "", "", "", "", "", ""]);
+    if(ME) rows.push(["#利用者", ME, ABBR, "", "", "", "", "", "", ""]);
     var csv=rows.map(function(r){
       return r.map(function(v){ return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; }).join(",");
     }).join("\r\n");
     var blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
     var a=document.createElement("a");
-    a.href=URL.createObjectURL(blob); a.download="drill_record_"+ymd(new Date())+".csv";
+    a.href=URL.createObjectURL(blob); var now=new Date();
+    a.download="drill_record_"+(ABBR?ABBR+"_":"")+ymd(now).replace(/-/g,"")+"_"+pad(now.getHours())+pad(now.getMinutes())+".csv";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
   }
@@ -1037,8 +1040,8 @@ var STORE=(function(){
       btn.disabled=true; btn.textContent="確認しています…"; err.textContent="";
       callLogin({action:"login", name:name, pass:pass}).then(function(res){
         if(res && res.ok){
-          STORE.set("auth",{name:res.name, token:res.token});
-          ME=res.name; loginMsg=""; go("menu");
+          STORE.set("auth",{name:res.name, token:res.token, abbr:cleanAbbr(res.abbr)});
+          ME=res.name; ABBR=cleanAbbr(res.abbr); loginMsg=""; go("menu");
         } else {
           err.textContent=(res&&res.msg)||"ログインできませんでした。";
           btn.disabled=false; btn.textContent="ログイン"; pw.value=""; pw.focus();
@@ -1055,7 +1058,7 @@ var STORE=(function(){
   function logout(){
     var a=STORE.get("auth",null);
     STORE.set("auth", a ? {name:a.name} : null);   // 名前だけ残し、次の入力を楽にする
-    ME=""; loginMsg="ログアウトしました。学習記録はこの端末に残っています。";
+    ME=""; ABBR=""; loginMsg="ログアウトしました。学習記録はこの端末に残っています。";
     var wm=document.getElementById("wm"); wm.innerHTML=""; delete wm.dataset.done;
     go("login");
   }
@@ -1065,13 +1068,15 @@ var STORE=(function(){
     if(!auth || !auth.token){ go("login"); return; }
     app.innerHTML='<div class="card note">ログインを確かめています…</div>';
     callLogin({action:"check", name:auth.name, token:auth.token}).then(function(res){
-      if(res && res.ok){ ME=res.name; go("menu"); }
+      if(res && res.ok){ ME=res.name; ABBR=cleanAbbr(res.abbr); STORE.set("auth",{name:auth.name, token:auth.token, abbr:ABBR}); go("menu"); }
       else { STORE.set("auth",{name:auth.name}); loginMsg=(res&&res.msg)||"ログインし直してください。"; go("login"); }
     }).catch(function(){
       // 照合の窓口に届かないときは、前回ログインした人をそのまま通す（電波が弱いときに締め出さないため）
-      ME=auth.name; go("menu");
+      ME=auth.name; ABBR=cleanAbbr(auth.abbr); go("menu");
     });
   }
+  /* 略名はファイル名に入るので、半角の英字と数字だけ（最大10文字）にする */
+  function cleanAbbr(v){ return String(v||"").replace(/[^A-Za-z0-9]/g,"").slice(0,10); }
 
   function gate(){
     if(LICENSE.expiry){
