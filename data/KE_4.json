@@ -2,12 +2,12 @@
   "schema_version": "1.1",
   "exam": "技術士 問題Ⅰドリル",
   "part_key": "KE_4",
-  "part_label": "建設 知識 4",
+  "part_label": "建設 知識 コンピテンシー：定義",
   "sheet": "K23",
   "dept": "建設",
   "type": "知識",
   "sheet_no": 4,
-  "generated_at": "2026-12-16T16:31:36+09:00",
+  "generated_at": "2026-12-16T16:51:28+09:00",
   "questions": [
     {
       "id": "KE101",
@@ -609,5 +609,6 @@
       "flaw_tag": "誤内容",
       "source_ref": "群A KA-P40"
     }
-  ]
+  ],
+  "display": "コンピテンシー：定義"
 }
